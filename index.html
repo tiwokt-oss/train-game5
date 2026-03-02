@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมหาตำแหน่งอุปกรณ์รถจักร ALSTHOM</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            color: #666;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        /* พื้นที่วางตัวเลือก (ปรับให้เป็น Grid เพื่อให้รองรับ 32 ชิ้น) */
+        .choices-panel {
+            flex: 0 0 250px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            align-content: start;
+            justify-items: center;
+        }
+
+        /* รูปแบบของวงกลมที่ลากได้ */
+        .circle {
+            width: 35px;
+            height: 35px;
+            background-color: #e63946;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: grab;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            user-select: none;
+            transition: transform 0.1s;
+        }
+
+        .circle:hover {
+            transform: scale(1.1);
+        }
+
+        .circle:active {
+            cursor: grabbing;
+        }
+
+        /* พื้นที่รูปภาพ */
+        .image-container {
+            position: relative;
+            flex: 1;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+            pointer-events: none; /* ป้องกันการคลิกลากรูปภาพ */
+        }
+
+        /* จุดที่ต้องเอาไปวาง */
+        .drop-zone {
+            position: absolute;
+            width: 38px;
+            height: 38px;
+            border: 2px dashed #457b9d;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(69, 123, 157, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .drop-zone.filled {
+            border: none;
+            background-color: transparent;
+        }
+
+        .drop-zone .circle {
+            cursor: default;
+            box-shadow: none;
+        }
+
+        .drop-zone .circle:hover {
+            transform: none;
+        }
+
+        /* พิกัดโดยประมาณทั้ง 32 จุด (อ้างอิงจากภาพ alsthom.jpg) */
+        /* มุมมองด้านข้าง (ภาพบน) */
+        #zone-1 { top: 22%; left: 46%; }
+        #zone-3 { top: 22%; left: 58%; }
+        #zone-4 { top: 15%; left: 58%; }
+        #zone-7 { top: 35%; left: 62%; }
+        #zone-8 { top: 33%; left: 47%; }
+        #zone-9 { top: 33%; left: 42%; }
+        #zone-10 { top: 36%; left: 46.5%; }
+        #zone-14 { top: 24%; left: 27%; }
+        #zone-15 { top: 19%; left: 18%; }
+        #zone-16 { top: 12%; left: 62%; }
+        #zone-18 { top: 27%; left: 18%; }
+        #zone-20 { top: 34%; left: 39%; }
+        #zone-25 { top: 25%; left: 65%; }
+        #zone-30 { top: 16%; left: 78%; }
+        #zone-31 { top: 27%; left: 49.5%; }
+        #zone-32 { top: 27%; left: 55%; }
+
+        /* มุมมองด้านบน (ภาพล่าง) */
+        #zone-2 { top: 58%; left: 49%; }
+        #zone-5 { top: 50%; left: 72%; }
+        #zone-6 { top: 56%; left: 72%; }
+        #zone-11 { top: 46%; left: 31%; }
+        #zone-12 { top: 58%; left: 33%; }
+        #zone-13 { top: 53%; left: 26%; }
+        #zone-17 { top: 51%; left: 18%; }
+        #zone-19 { top: 55%; left: 38%; }
+        #zone-21 { top: 58%; left: 23%; }
+        #zone-22 { top: 51%; left: 22%; }
+        #zone-23 { top: 58%; left: 60%; }
+        #zone-24 { top: 58%; left: 45%; }
+        #zone-26 { top: 44%; left: 37%; }
+        #zone-27 { top: 55%; left: 10%; }
+        #zone-28 { top: 48%; left: 89%; }
+        #zone-29 { top: 47%; left: 12%; }
+
+    </style>
+</head>
+<body>
+
+    <h1>เกมหาตำแหน่งอุปกรณ์ ALSTHOM</h1>
+    <p class="subtitle">ลากหมายเลข 1-32 ไปวางในตำแหน่งกลมๆ ให้ถูกต้อง</p>
+
+    <div class="game-container">
+        <div class="choices-panel" id="choices">
+            </div>
+
+        <div class="image-container" id="image-area">
+            <img src="alsthom.jpg" alt="Alsthom Layout Diagram">
+            </div>
+    </div>
+
+    <script>
+        const totalItems = 32;
+        const choicesPanel = document.getElementById('choices');
+        const imageArea = document.getElementById('image-area');
+
+        // 1. สร้างตัวเลข 1-32 ลงในฝั่งซ้าย
+        for (let i = 1; i <= totalItems; i++) {
+            const circle = document.createElement('div');
+            circle.className = 'circle';
+            circle.draggable = true;
+            circle.id = `item-${i}`;
+            circle.setAttribute('data-id', i);
+            circle.textContent = i;
+            choicesPanel.appendChild(circle);
+        }
+
+        // 2. สร้างจุด Drop Zone 1-32 ลงบนรูปภาพ
+        for (let i = 1; i <= totalItems; i++) {
+            const zone = document.createElement('div');
+            zone.className = 'drop-zone';
+            zone.id = `zone-${i}`;
+            zone.setAttribute('data-target', i);
+            imageArea.appendChild(zone);
+        }
+
+        const circles = document.querySelectorAll('.circle');
+        const dropZones = document.querySelectorAll('.drop-zone');
+
+        // 3. ระบบลาก (Drag)
+        circles.forEach(circle => {
+            circle.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', e.target.id);
+                setTimeout(() => { e.target.style.opacity = '0.5'; }, 0);
+            });
+
+            circle.addEventListener('dragend', (e) => {
+                e.target.style.opacity = '1';
+            });
+        });
+
+        // 4. ระบบวาง (Drop)
+        dropZones.forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault(); 
+            });
+
+            zone.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                if (!zone.classList.contains('filled')) {
+                    zone.style.backgroundColor = 'rgba(69, 123, 157, 0.5)';
+                }
+            });
+
+            zone.addEventListener('dragleave', (e) => {
+                if (!zone.classList.contains('filled')) {
+                    zone.style.backgroundColor = 'rgba(69, 123, 157, 0.2)';
+                }
+            });
+
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const draggedId = e.dataTransfer.getData('text/plain');
+                if(!draggedId) return; // ป้องกัน error กรณีลากอย่างอื่นมาใส่
+                
+                const draggedElement = document.getElementById(draggedId);
+                const targetId = zone.getAttribute('data-target');
+                const elementId = draggedElement.getAttribute('data-id');
+
+                // ตรวจสอบความถูกต้อง
+                if (targetId === elementId) {
+                    zone.appendChild(draggedElement);
+                    zone.classList.add('filled');
+                    draggedElement.setAttribute('draggable', 'false'); // วางแล้วล็อคเลย
+                    draggedElement.style.margin = '0';
+                    checkWin();
+                } else {
+                    zone.style.backgroundColor = 'rgba(69, 123, 157, 0.2)';
+                    // กระพริบสีแดงเตือนเมื่อวางผิด
+                    const originalBg = draggedElement.style.backgroundColor;
+                    draggedElement.style.backgroundColor = '#1d3557';
+                    setTimeout(() => { draggedElement.style.backgroundColor = originalBg; }, 300);
+                }
+            });
+        });
+
+        function checkWin() {
+            const filledZones = document.querySelectorAll('.drop-zone.filled');
+            if (filledZones.length === totalItems) {
+                setTimeout(() => {
+                    alert('สุดยอดมาก! คุณประกอบรถจักร ALSTHOM ครบทั้ง 32 ชิ้นส่วนแล้ว 🎉');
+                }, 300);
+            }
+        }
+    </script>
+</body>
+</html>
